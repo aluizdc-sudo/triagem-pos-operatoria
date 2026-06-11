@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Triagem Pós-Operatória — Videocolecistectomia</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --agent-bubble: #1c2128;
+      --patient-bubble: #1a3a5c;
+      --verde: #238636;
+      --verde-bg: #0d2818;
+      --amarelo: #9e6a03;
+      --amarelo-bg: #2d1f03;
+      --vermelho: #da3633;
+      --vermelho-bg: #2a0e0e;
+      --indefinido: #3d444d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* HEADER */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .header-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #1a3a5c, #0d5cb6);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .header-info h1 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .header-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      background: #3fb950;
+      border-radius: 50%;
+      margin-left: auto;
+      flex-shrink: 0;
+      box-shadow: 0 0 6px #3fb95080;
+    }
+
+    /* CLASSIFICATION BADGE */
+    #classification-bar {
+      display: none;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    #classification-bar.visible { display: flex; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid;
+    }
+    .badge.VERDE  { background: var(--verde-bg);    border-color: var(--verde);    color: #3fb950; }
+    .badge.AMARELO{ background: var(--amarelo-bg);  border-color: var(--amarelo);  color: #d29922; }
+    .badge.VERMELHO{background: var(--vermelho-bg); border-color: var(--vermelho); color: #f85149; }
+    .badge.INDEFINIDO { background: #1c2128; border-color: #3d444d; color: var(--text-muted); }
+    .recomendacao-text {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* CHAT AREA */
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+    #chat::-webkit-scrollbar { width: 6px; }
+    #chat::-webkit-scrollbar-track { background: transparent; }
+    #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* BUBBLES */
+    .bubble-row {
+      display: flex;
+      gap: 10px;
+      max-width: 780px;
+    }
+    .bubble-row.agent { align-self: flex-start; }
+    .bubble-row.patient { align-self: flex-end; flex-direction: row-reverse; }
+
+    .avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      margin-top: 2px;
+    }
+    .avatar.agent-av { background: linear-gradient(135deg, #1a3a5c, #0d5cb6); }
+    .avatar.patient-av { background: #2a3f5c; }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.55;
+      max-width: min(560px, 80vw);
+    }
+    .bubble.agent   { background: var(--agent-bubble); border: 1px solid var(--border); border-top-left-radius: 4px; }
+    .bubble.patient { background: var(--patient-bubble); border-top-right-radius: 4px; }
+
+    .bubble p + p { margin-top: 8px; }
+    .bubble strong { color: var(--accent); }
+    .bubble ul { padding-left: 18px; margin-top: 4px; }
+    .bubble ul li { margin-top: 3px; }
+
+    .bubble-time {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      padding: 0 2px;
+    }
+    .bubble-row.patient .bubble-time { text-align: right; }
+
+    /* TYPING INDICATOR */
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      padding: 12px 14px;
+    }
+    .typing-indicator span {
+      width: 7px; height: 7px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+      30% { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* REPORT */
+    #report-section {
+      display: none;
+      margin: 0 20px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    #report-section.visible { display: block; }
+    .report-header {
+      background: var(--surface2);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .report-header span { font-size: 13px; font-weight: 600; }
+    .report-toggle {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    #report-body {
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      color: var(--text);
+      max-height: 300px;
+      overflow-y: auto;
+      display: none;
+    }
+    #report-body.open { display: block; }
+
+    /* INPUT AREA */
+    #input-area {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+    #user-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--text);
+      resize: none;
+      outline: none;
+      min-height: 42px;
+      max-height: 120px;
+      font-family: inherit;
+      line-height: 1.4;
+      transition: border-color 0.15s;
+    }
+    #user-input:focus { border-color: var(--accent); }
+    #user-input::placeholder { color: var(--text-muted); }
+    #user-input:disabled { opacity: 0.5; }
+
+    #send-btn {
+      width: 42px; height: 42px;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+      color: #0d1117;
+    }
+    #send-btn:hover:not(:disabled) { background: #79c0ff; }
+    #send-btn:active:not(:disabled) { transform: scale(0.94); }
+    #send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #send-btn svg { width: 18px; height: 18px; }
+
+    /* SYSTEM MESSAGE */
+    .system-msg {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+
+    /* DISCLAIMER */
+    #disclaimer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 6px 20px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">🏥</div>
+  <div class="header-info">
+    <h1>Triagem Pós-Operatória</h1>
+    <p>Videocolecistectomia · Assistente IA</p>
+  </div>
+  <div class="status-dot" title="Sistema ativo"></div>
+</header>
+
+<div id="classification-bar">
+  <span id="badge-el" class="badge"></span>
+  <span id="recomendacao-el" class="recomendacao-text"></span>
+</div>
+
+<div id="chat"></div>
+
+<div id="report-section">
+  <div class="report-header" onclick="toggleReport()">
+    <span>📋 Relatório Médico</span>
+    <span class="report-toggle" id="report-toggle-text">▼ Expandir</span>
+  </div>
+  <pre id="report-body"></pre>
+</div>
+
+<div id="input-area">
+  <textarea
+    id="user-input"
+    placeholder="Descreva seus sintomas ou responda a pergunta do agente…"
+    rows="1"
+    autocomplete="off"
+    spellcheck="true"
+  ></textarea>
+  <button id="send-btn" onclick="sendMessage()" title="Enviar">
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+    </svg>
+  </button>
+</div>
+
+<div id="disclaimer">
+  ⚠️ Este sistema é um auxiliar de triagem. Não substitui avaliação médica presencial em urgências.
+</div>
+
+<script>
+  const WEBHOOK_URL = 'https://andreluizdutracesar.app.n8n.cloud/webhook/triagem';
+  const sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+
+  const chatEl     = document.getElementById('chat');
+  const inputEl    = document.getElementById('user-input');
+  const sendBtn    = document.getElementById('send-btn');
+  const clsBar     = document.getElementById('classification-bar');
+  const badgeEl    = document.getElementById('badge-el');
+  const recEl      = document.getElementById('recomendacao-el');
+  const reportSec  = document.getElementById('report-section');
+  const reportBody = document.getElementById('report-body');
+
+  let isWaiting = false;
+
+  // ── helpers ──────────────────────────────────────────────────────────────
+
+  function nowTime() {
+    return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function scrollBottom() {
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function addBubble(role, text) {
+    const row = document.createElement('div');
+    row.className = 'bubble-row ' + role;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar ' + (role === 'agent' ? 'agent-av' : 'patient-av');
+    avatar.textContent = role === 'agent' ? '🤖' : '👤';
+
+    const col = document.createElement('div');
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble ' + role;
+    bubble.innerHTML = formatText(text);
+
+    const time = document.createElement('div');
+    time.className = 'bubble-time';
+    time.textContent = nowTime();
+
+    col.appendChild(bubble);
+    col.appendChild(time);
+    row.appendChild(avatar);
+    row.appendChild(col);
+    chatEl.appendChild(row);
+    scrollBottom();
+    return bubble;
+  }
+
+  function addSystemMsg(text) {
+    const el = document.createElement('div');
+    el.className = 'system-msg';
+    el.textContent = text;
+    chatEl.appendChild(el);
+    scrollBottom();
+  }
+
+  function addTyping() {
+    const row = document.createElement('div');
+    row.className = 'bubble-row agent';
+    row.id = 'typing-row';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar agent-av';
+    avatar.textContent = '🤖';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble agent';
+    bubble.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+
+    row.appendChild(avatar);
+    row.appendChild(bubble);
+    chatEl.appendChild(row);
+    scrollBottom();
+  }
+
+  function removeTyping() {
+    const el = document.getElementById('typing-row');
+    if (el) el.remove();
+  }
+
+  function formatText(text) {
+    // Markdown-lite: negrito, quebras de linha
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function updateClassification(data) {
+    const cls = data.classificacao || 'INDEFINIDO';
+    const emoji = data.emoji || '⚪';
+    const rec = data.recomendacao || '';
+
+    badgeEl.className = 'badge ' + cls;
+    badgeEl.textContent = emoji + ' ' + cls;
+    recEl.textContent = rec ? '→ ' + rec : '';
+    clsBar.classList.add('visible');
+  }
+
+  function showReport(texto) {
+    if (!texto || texto.trim() === '') return;
+    reportBody.textContent = texto;
+    reportSec.classList.add('visible');
+  }
+
+  function toggleReport() {
+    reportBody.classList.toggle('open');
+    document.getElementById('report-toggle-text').textContent =
+      reportBody.classList.contains('open') ? '▲ Recolher' : '▼ Expandir';
+  }
+
+  function setInputDisabled(val) {
+    inputEl.disabled = val;
+    sendBtn.disabled = val;
+    isWaiting = val;
+  }
+
+  // ── auto-resize textarea ─────────────────────────────────────────────────
+  inputEl.addEventListener('input', () => {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+  });
+
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!isWaiting) sendMessage();
+    }
+  });
+
+  // ── core send ────────────────────────────────────────────────────────────
+  async function sendMessage() {
+    const text = inputEl.value.trim();
+    if (!text || isWaiting) return;
+
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+    addBubble('patient', text);
+    setInputDisabled(true);
+    addTyping();
+
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, sessionId }),
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+
+      const data = await res.json();
+      removeTyping();
+
+      const output = data.output || data.message || '(sem resposta)';
+      addBubble('agent', output);
+
+      if (data.classificacao && data.classificacao !== 'INDEFINIDO') {
+        updateClassification(data);
+      }
+
+      if (data.relatorio_medico) {
+        showReport(data.relatorio_medico);
+      }
+
+    } catch (err) {
+      removeTyping();
+      addBubble('agent', '⚠️ Erro de comunicação com o servidor. Verifique sua conexão e tente novamente.');
+      console.error('Webhook error:', err);
+    }
+
+    setInputDisabled(false);
+    inputEl.focus();
+  }
+
+  // ── init ─────────────────────────────────────────────────────────────────
+  window.addEventListener('load', async () => {
+    addSystemMsg('Sessão iniciada · ' + new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
+    setInputDisabled(true);
+    addTyping();
+
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: '__init__', sessionId }),
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      removeTyping();
+      const output = data.output || data.message || 'Olá! Como posso ajudá-lo com seu pós-operatório?';
+      addBubble('agent', output);
+
+      if (data.classificacao && data.classificacao !== 'INDEFINIDO') updateClassification(data);
+      if (data.relatorio_medico) showReport(data.relatorio_medico);
+
+    } catch (_) {
+      removeTyping();
+      addBubble('agent', 'Olá! Sou o assistente de triagem pós-operatória. Como você está se sentindo após a sua cirurgia?');
+    }
+
+    setInputDisabled(false);
+    inputEl.focus();
+  });
+</script>
+</body>
+</html>
